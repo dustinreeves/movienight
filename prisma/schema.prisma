@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum SessionStatus {
+  open
+  finalized
+}
+
+enum VetoMode {
+  hard
+  soft
+}
+
+model Session {
+  id         String        @id @default(cuid())
+  name       String
+  joinCode   String        @unique
+  status     SessionStatus @default(open)
+  vetoMode   VetoMode      @default(hard)
+  createdAt  DateTime      @default(now())
+  participants Participant[]
+  movies      Movie[]
+  votes       Vote[]
+  vetoes      Veto[]
+}
+
+model Participant {
+  id        String   @id @default(cuid())
+  sessionId String
+  name      String
+  createdAt DateTime @default(now())
+  joinedAt  DateTime?
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  votes     Vote[]
+  vetoes    Veto[]
+
+  @@unique([sessionId, name])
+}
+
+model Movie {
+  id             String   @id @default(cuid())
+  sessionId      String
+  title          String
+  year           Int?
+  service        String?
+  url            String?
+  imdbId         String?
+  tmdbId         String?
+  posterUrl      String?
+  genresJson     String?
+  addedFromSource String?
+  createdAt      DateTime @default(now())
+  session        Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  votes          Vote[]
+  vetoes         Veto[]
+}
+
+model Vote {
+  id            String   @id @default(cuid())
+  sessionId     String
+  participantId String
+  movieId       String
+  createdAt     DateTime @default(now())
+  session       Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  participant   Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  movie         Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@unique([participantId, movieId])
+}
+
+model Veto {
+  id            String   @id @default(cuid())
+  sessionId     String
+  participantId String
+  movieId       String
+  createdAt     DateTime @default(now())
+  session       Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  participant   Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  movie         Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@unique([participantId, movieId])
+}
+
+model CatalogCache {
+  id          String   @id @default(cuid())
+  cacheKey    String   @unique
+  fetchedAt   DateTime
+  expiresAt   DateTime
+  payloadJson String
+  etag        String?
+  lastModified String?
+}
