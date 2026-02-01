@@ -34,6 +34,12 @@ Run migrations + Prisma client:
 npm run prisma:migrate
 ```
 
+If you deploy without running `npm install` locally (for example, copying built assets), make sure to run:
+
+```bash
+npm run prisma:generate
+```
+
 Start the dev server:
 
 ```bash
